@@ -44,3 +44,5 @@ supabase/.temp/
 *.log
 .env
 .env.*
+
+.claude/
