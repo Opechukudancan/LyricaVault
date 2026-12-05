@@ -1,17 +1,27 @@
 import React from "react";
 import { TouchableOpacity, Text, StyleSheet } from "react-native";
-import { colors } from "../styles/theme";
+import { useTheme } from "../ThemeContext";
 
 export default function NavButton({ direction = "next", onPress, disabled }) {
+  const { colors } = useTheme();
   const arrow = direction === "prev" ? "‹" : "›";
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}
-      style={[styles.btn, disabled && styles.disabled]}
+      style={[
+        styles.btn,
+        {
+          backgroundColor: colors.bgHover,
+          borderColor: colors.borderAccent,
+        },
+        disabled && styles.disabled,
+      ]}
     >
-      <Text style={styles.arrow}>{arrow}</Text>
+      <Text style={[styles.arrow, { color: colors.accentPurple }]}>
+        {arrow}
+      </Text>
     </TouchableOpacity>
   );
 }
@@ -21,16 +31,10 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 10,
-    backgroundColor: colors.bgHover,
     borderWidth: 0.5,
-    borderColor: colors.borderAccent,
     alignItems: "center",
     justifyContent: "center",
   },
-  arrow: {
-    fontSize: 32,
-    color: colors.accentPurple,
-    lineHeight: 36,
-  },
+  arrow: { fontSize: 32, lineHeight: 36 },
   disabled: { opacity: 0.3 },
 });
