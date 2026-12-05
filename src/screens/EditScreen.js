@@ -3,17 +3,19 @@ import {
   View,
   Text,
   TextInput,
-  ScrollView,
   TouchableOpacity,
   StyleSheet,
   Alert,
 } from "react-native";
-import { colors, spacing, radius } from "../styles/theme";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { useTheme } from "../ThemeContext";
+import { spacing, radius } from "../styles/theme";
 import { AppButton, FieldLabel } from "../components";
 import { parseKeywords, swapItems, nextLabel, makeSection } from "../utils";
 import { SECTION_TYPES } from "../constants";
 
 export default function EditScreen({ song, onSave, onCancel }) {
+  const { colors } = useTheme();
   const [form, setForm] = useState(song);
   const [kwInput, setKwInput] = useState(song.keywords?.join(", ") || "");
 
@@ -50,6 +52,20 @@ export default function EditScreen({ song, onSave, onCancel }) {
     setForm((f) => ({ ...f, sections: swapItems(f.sections, i, j) }));
   };
 
+  const duplicateSection = (i) =>
+    setForm((f) => {
+      const source = f.sections[i];
+      if (!source) return f;
+      const label = nextLabel(f.sections, source.type);
+      const duplicate = {
+        ...makeSection(source.type, label),
+        text: source.text,
+      };
+      const sections = [...f.sections];
+      sections.splice(i + 1, 0, duplicate);
+      return { ...f, sections };
+    });
+
   const changeType = (i, newType) =>
     setForm((f) => {
       const sections = [...f.sections];
@@ -70,9 +86,11 @@ export default function EditScreen({ song, onSave, onCancel }) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bgBase }]}>
       {/* Action bar */}
-      <View style={styles.actionBar}>
+      <View
+        style={[styles.actionBar, { borderBottomColor: colors.borderSubtle }]}
+      >
         <AppButton
           label="Cancel"
           onPress={onCancel}
@@ -87,13 +105,25 @@ export default function EditScreen({ song, onSave, onCancel }) {
         />
       </View>
 
-      <ScrollView
+      {/* Scrollable form — auto scrolls to focused input */}
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        enableOnAndroid={true}
+        enableAutomaticScroll={true}
+        extraScrollHeight={100}
+        extraHeight={100}
       >
         <FieldLabel>Song Title</FieldLabel>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.bgCard,
+              borderColor: colors.borderCard,
+              color: colors.textPrimary,
+            },
+          ]}
           value={form.title}
           onChangeText={(v) => updateField("title", v)}
           placeholder="e.g. Amazing Grace"
@@ -102,7 +132,14 @@ export default function EditScreen({ song, onSave, onCancel }) {
 
         <FieldLabel>Artist</FieldLabel>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.bgCard,
+              borderColor: colors.borderCard,
+              color: colors.textPrimary,
+            },
+          ]}
           value={form.artist || ""}
           onChangeText={(v) => updateField("artist", v)}
           placeholder="e.g. John Newton"
@@ -111,7 +148,15 @@ export default function EditScreen({ song, onSave, onCancel }) {
 
         <FieldLabel>Keywords (comma-separated)</FieldLabel>
         <TextInput
-          style={[styles.input, { marginBottom: spacing.xl }]}
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.bgCard,
+              borderColor: colors.borderCard,
+              color: colors.textPrimary,
+              marginBottom: spacing.xl,
+            },
+          ]}
           value={kwInput}
           onChangeText={setKwInput}
           placeholder="e.g. grace, faith, hope"
@@ -120,9 +165,22 @@ export default function EditScreen({ song, onSave, onCancel }) {
 
         {/* Sections */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionHeading}>Sections</Text>
-          <TouchableOpacity onPress={addSection} style={styles.addBtn}>
-            <Text style={styles.addBtnText}>+ Add Section</Text>
+          <Text style={[styles.sectionHeading, { color: colors.accentPurple }]}>
+            Sections
+          </Text>
+          <TouchableOpacity
+            onPress={addSection}
+            style={[
+              styles.addBtn,
+              {
+                backgroundColor: colors.bgCard,
+                borderColor: colors.borderAccent,
+              },
+            ]}
+          >
+            <Text style={[styles.addBtnText, { color: colors.accentPurple }]}>
+              + Add Section
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -132,15 +190,17 @@ export default function EditScreen({ song, onSave, onCancel }) {
             section={sec}
             index={i}
             total={form.sections.length}
+            colors={colors}
             onChange={updateSection}
             onChangeType={changeType}
             onMove={moveSection}
+            onDuplicate={duplicateSection}
             onRemove={removeSection}
           />
         ))}
 
-        <View style={{ height: 40 }} />
-      </ScrollView>
+        <View style={{ height: 60 }} />
+      </KeyboardAwareScrollView>
     </View>
   );
 }
@@ -149,27 +209,53 @@ function SectionBlock({
   section,
   index,
   total,
+  colors,
   onChange,
   onChangeType,
   onMove,
+  onDuplicate,
   onRemove,
 }) {
   return (
-    <View style={styles.sectionBlock}>
+    <View
+      style={[
+        styles.sectionBlock,
+        {
+          backgroundColor: colors.bgSurface,
+          borderColor: colors.borderCard,
+        },
+      ]}
+    >
       <View style={styles.controlRow}>
         <TouchableOpacity
-          style={styles.typePicker}
+          style={[
+            styles.typePicker,
+            {
+              backgroundColor: colors.bgCard,
+              borderColor: colors.borderCard,
+            },
+          ]}
           onPress={() => {
             const idx = SECTION_TYPES.indexOf(section.type);
             const next = SECTION_TYPES[(idx + 1) % SECTION_TYPES.length];
             onChangeType(index, next);
           }}
         >
-          <Text style={styles.typePickerText}>{section.type} ▾</Text>
+          <Text style={[styles.typePickerText, { color: colors.accentPurple }]}>
+            {section.type} ▾
+          </Text>
         </TouchableOpacity>
 
         <TextInput
-          style={[styles.input, styles.labelInput]}
+          style={[
+            styles.input,
+            styles.labelInput,
+            {
+              backgroundColor: colors.bgCard,
+              borderColor: colors.borderCard,
+              color: colors.textPrimary,
+            },
+          ]}
           value={section.label}
           onChangeText={(v) => onChange(index, "label", v)}
           placeholder="Label"
@@ -179,27 +265,49 @@ function SectionBlock({
         <TouchableOpacity
           onPress={() => onMove(index, -1)}
           disabled={index === 0}
-          style={styles.miniBtn}
+          style={[styles.miniBtn, { backgroundColor: colors.bgCard }]}
         >
-          <Text style={styles.miniBtnText}>↑</Text>
+          <Text style={[styles.miniBtnText, { color: colors.textMuted }]}>
+            ↑
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => onMove(index, 1)}
           disabled={index === total - 1}
-          style={styles.miniBtn}
+          style={[styles.miniBtn, { backgroundColor: colors.bgCard }]}
         >
-          <Text style={styles.miniBtnText}>↓</Text>
+          <Text style={[styles.miniBtnText, { color: colors.textMuted }]}>
+            ↓
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => onDuplicate(index)}
+          style={[styles.miniBtn, { backgroundColor: colors.bgCard }]}
+          accessibilityRole="button"
+          accessibilityLabel="Duplicate section"
+        >
+          <Text style={[styles.miniBtnText, { color: colors.accentPurple }]}>
+            ⧉
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => onRemove(index)}
-          style={[styles.miniBtn, styles.miniBtnDanger]}
+          style={[styles.miniBtn, { backgroundColor: colors.dangerBg }]}
         >
-          <Text style={styles.miniBtnText}>✕</Text>
+          <Text style={[styles.miniBtnText, { color: colors.danger }]}>✕</Text>
         </TouchableOpacity>
       </View>
 
       <TextInput
-        style={[styles.input, styles.textarea]}
+        style={[
+          styles.input,
+          styles.textarea,
+          {
+            backgroundColor: colors.bgCard,
+            borderColor: colors.borderCard,
+            color: colors.textPrimary,
+          },
+        ]}
         value={section.text}
         onChangeText={(v) => onChange(index, "text", v)}
         placeholder="Type lyrics here… (each line on a new line)"
@@ -213,23 +321,19 @@ function SectionBlock({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bgBase },
+  container: { flex: 1 },
   actionBar: {
     flexDirection: "row",
     gap: 8,
     padding: spacing.lg,
     borderBottomWidth: 0.5,
-    borderBottomColor: colors.borderSubtle,
   },
   btnFlex1: { flex: 1 },
   btnFlex2: { flex: 2 },
   content: { padding: spacing.lg },
   input: {
-    backgroundColor: colors.bgCard,
     borderWidth: 0.5,
-    borderColor: colors.borderCard,
     borderRadius: radius.sm,
-    color: colors.textPrimary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -241,28 +345,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 10,
   },
-  sectionHeading: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.accentPurple,
-  },
+  sectionHeading: { fontSize: 13, fontWeight: "700" },
   addBtn: {
-    backgroundColor: colors.bgCard,
     borderWidth: 0.5,
-    borderColor: colors.borderAccent,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
-  addBtnText: {
-    fontSize: 12,
-    color: colors.accentPurple,
-    fontWeight: "700",
-  },
+  addBtnText: { fontSize: 12, fontWeight: "700" },
   sectionBlock: {
-    backgroundColor: colors.bgSurface,
     borderWidth: 0.5,
-    borderColor: colors.borderCard,
     borderRadius: radius.md,
     padding: 12,
     marginBottom: 10,
@@ -274,28 +366,20 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   typePicker: {
-    backgroundColor: colors.bgCard,
     borderWidth: 0.5,
-    borderColor: colors.borderCard,
     borderRadius: 6,
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
-  typePickerText: {
-    color: colors.accentPurple,
-    fontSize: 12,
-    fontWeight: "700",
-  },
+  typePickerText: { fontSize: 12, fontWeight: "700" },
   labelInput: { flex: 1, marginBottom: 0, paddingVertical: 8 },
   miniBtn: {
     width: 32,
     height: 32,
-    backgroundColor: colors.bgCard,
     borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
-  miniBtnDanger: { backgroundColor: colors.dangerBg },
-  miniBtnText: { color: colors.textMuted, fontSize: 14 },
+  miniBtnText: { fontSize: 14 },
   textarea: { minHeight: 100, paddingTop: 10 },
 });

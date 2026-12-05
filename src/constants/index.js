@@ -1,4 +1,8 @@
-export const STORAGE_KEY = "lyricavault_songs_v1";
+// STORAGE_KEY ("lyricavault_songs_v1") used to live here as the
+// AsyncStorage key for personal songs. Personal songs now live in
+// src/personalDatabase.js (SQLite) instead — that old key only survives
+// as the one-time migration source, hardcoded directly in
+// personalDatabase.js rather than re-exported from here.
 
 export const SECTION_TYPES = ["verse", "chorus", "bridge"];
 

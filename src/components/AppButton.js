@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
-import { colors } from "../styles/theme";
+import { useTheme } from "../ThemeContext";
 
 export default function AppButton({
   label,
@@ -15,7 +15,33 @@ export default function AppButton({
   loading,
   style,
 }) {
+  const { colors } = useTheme();
+
+  const variantStyles = {
+    primary: {
+      container: { backgroundColor: colors.btnPrimary },
+      text: { color: colors.textPrimary },
+    },
+    secondary: {
+      container: {
+        backgroundColor: colors.bgCard,
+        borderWidth: 0.5,
+        borderColor: colors.borderAccent,
+      },
+      text: { color: colors.accentPurple },
+    },
+    danger: {
+      container: {
+        backgroundColor: colors.dangerBg,
+        borderWidth: 0.5,
+        borderColor: colors.dangerBorder,
+      },
+      text: { color: colors.danger },
+    },
+  };
+
   const s = variantStyles[variant];
+
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -40,33 +66,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  label: {
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-  },
+  label: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5 },
   disabled: { opacity: 0.6 },
 });
-
-const variantStyles = {
-  primary: {
-    container: { backgroundColor: colors.btnPrimary },
-    text: { color: colors.textPrimary },
-  },
-  secondary: {
-    container: {
-      backgroundColor: colors.bgCard,
-      borderWidth: 0.5,
-      borderColor: colors.borderAccent,
-    },
-    text: { color: colors.accentPurple },
-  },
-  danger: {
-    container: {
-      backgroundColor: colors.dangerBg,
-      borderWidth: 0.5,
-      borderColor: colors.dangerBorder,
-    },
-    text: { color: colors.danger },
-  },
-};
